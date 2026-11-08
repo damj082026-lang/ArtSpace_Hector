@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appartspace.ui.theme.AppArtSpaceTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +73,22 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
     var currentIndex by remember { mutableStateOf(0) }
     val currentArtwork = artworkList[currentIndex]
 
+    // Pager state para la navegación mediante scroll horizontal (swipe)
+    val pagerState = rememberPagerState(pageCount = { artworkList.size })
+    val coroutineScope = rememberCoroutineScope()
+
+    // Sincronizar el pager cuando cambia el currentIndex (por ejemplo, al pulsar los botones)
+    LaunchedEffect(currentIndex) {
+        if (pagerState.currentPage != currentIndex) {
+            pagerState.animateScrollToPage(currentIndex)
+        }
+    }
+
+    // Sincronizar el currentIndex cuando el usuario hace swipe horizontal en la imagen
+    LaunchedEffect(pagerState.currentPage) {
+        currentIndex = pagerState.currentPage
+    }
+
     // Columna principal que organiza las secciones A, B y C verticalmente
     Column(
         modifier = modifier
@@ -78,7 +97,7 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Sección A: Imagen / Contenedor visual de la obra de arte actual
+        // Sección A: Imagen / Contenedor visual con soporte para HorizontalPager (Swipe)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -92,15 +111,23 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
                     .aspectRatio(0.8f),
                 shadowElevation = 8.dp
             ) {
-                Box(
-                    modifier = Modifier.padding(24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = currentArtwork.imageRes),
-                        contentDescription = currentArtwork.title,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    val artwork = artworkList[page]
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = artwork.imageRes),
+                            contentDescription = artwork.title,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
             }
         }
@@ -139,7 +166,13 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
         ) {
             Button(
                 onClick = {
-                    currentIndex = if (currentIndex > 0) currentIndex - 1 else artworkList.size - 1
+                    coroutineScope.launch {
+                        if (currentIndex > 0) {
+                            currentIndex--
+                        } else {
+                            currentIndex = artworkList.size - 1
+                        }
+                    }
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -150,7 +183,13 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
 
             Button(
                 onClick = {
-                    currentIndex = if (currentIndex < artworkList.size - 1) currentIndex + 1 else 0
+                    coroutineScope.launch {
+                        if (currentIndex < artworkList.size - 1) {
+                            currentIndex++
+                        } else {
+                            currentIndex = 0
+                        }
+                    }
                 },
                 modifier = Modifier
                     .weight(1f)
