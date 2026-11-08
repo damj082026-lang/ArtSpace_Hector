@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// Data class para representar cada obra de arte
 data class Artwork(
     val imageRes: Int,
     val title: String,
@@ -49,6 +50,7 @@ data class Artwork(
 
 @Composable
 fun ArtSpaceApp(modifier: Modifier = Modifier) {
+    // Lista de obras de arte utilizando los recursos reales en R.drawable
     val artworkList = listOf(
         Artwork(
             imageRes = R.drawable.pexels_filirovska_8249248,
@@ -70,22 +72,27 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
         )
     )
 
+    // Estado para controlar el índice de la obra de arte actual
     var currentIndex by remember { mutableStateOf(0) }
     val currentArtwork = artworkList[currentIndex]
 
+    // Pager state para la navegación mediante scroll horizontal (swipe)
     val pagerState = rememberPagerState(pageCount = { artworkList.size })
     val coroutineScope = rememberCoroutineScope()
 
+    // Sincronizar el pager cuando cambia el currentIndex (por ejemplo, al pulsar los botones)
     LaunchedEffect(currentIndex) {
         if (pagerState.currentPage != currentIndex) {
             pagerState.animateScrollToPage(currentIndex)
         }
     }
 
+    // Sincronizar el currentIndex cuando el usuario hace swipe horizontal en la imagen
     LaunchedEffect(pagerState.currentPage) {
         currentIndex = pagerState.currentPage
     }
 
+    // Columna principal que organiza las secciones A, B y C verticalmente
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -93,6 +100,7 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        // Sección A: Imagen / Contenedor visual con soporte para HorizontalPager (Swipe)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -129,6 +137,7 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Sección B: Contenedor con título y metadatos de la obra actual
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -162,6 +171,7 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Sección C: Fila (Row) con los botones Previous y Next
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
