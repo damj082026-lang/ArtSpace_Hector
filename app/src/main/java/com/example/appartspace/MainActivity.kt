@@ -16,11 +16,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.appartspace.ui.theme.AppArtSpaceTheme
+import com.example.appartspace.ui.theme.*
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -31,7 +32,7 @@ class MainActivity : ComponentActivity() {
             AppArtSpaceTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = PaletteOffWhite
                 ) {
                     ArtSpaceApp()
                 }
@@ -50,7 +51,6 @@ data class Artwork(
 
 @Composable
 fun ArtSpaceApp(modifier: Modifier = Modifier) {
-    // Lista de obras de arte utilizando los recursos reales en R.drawable
     val artworkList = listOf(
         Artwork(
             imageRes = R.drawable.pexels_filirovska_8249248,
@@ -72,149 +72,178 @@ fun ArtSpaceApp(modifier: Modifier = Modifier) {
         )
     )
 
-    // Estado para controlar el índice de la obra de arte actual
     var currentIndex by remember { mutableStateOf(0) }
     val currentArtwork = artworkList[currentIndex]
 
-    // Pager state para la navegación mediante scroll horizontal (swipe)
     val pagerState = rememberPagerState(pageCount = { artworkList.size })
     val coroutineScope = rememberCoroutineScope()
 
-    // Sincronizar el pager cuando cambia el currentIndex (por ejemplo, al pulsar los botones)
     LaunchedEffect(currentIndex) {
         if (pagerState.currentPage != currentIndex) {
             pagerState.animateScrollToPage(currentIndex)
         }
     }
 
-    // Sincronizar el currentIndex cuando el usuario hace swipe horizontal en la imagen
     LaunchedEffect(pagerState.currentPage) {
         currentIndex = pagerState.currentPage
     }
 
-    // Columna principal que organiza las secciones A, B y C verticalmente
-    Column(
+    // Diseño adaptativo y relativo con BoxWithConstraints
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        contentAlignment = Alignment.Center
     ) {
-        // Sección A: Imagen / Contenedor visual con soporte para HorizontalPager (Swipe)
+        val isLargeScreen = maxWidth > 600.dp
+        val contentModifier = if (isLargeScreen) {
+            Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxHeight()
+        } else {
+            Modifier.fillMaxSize()
+        }
+
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = contentModifier,
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
+            // Sección A: Contenedor de la Imagen con dimensiones relativas y peso flexible
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(0.8f),
-                shadowElevation = 8.dp
+                    .weight(1f)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize()
-                ) { page ->
-                    val artwork = artworkList[page]
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = artwork.imageRes),
-                            contentDescription = artwork.title,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth(0.9f)
+                        .aspectRatio(0.8f),
+                    color = PaletteSand,
+                    shape = MaterialTheme.shapes.medium,
+                    shadowElevation = 8.dp
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        val artwork = artworkList[page]
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(20.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = artwork.imageRes),
+                                contentDescription = artwork.title,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-        // Sección B: Contenedor con título y metadatos de la obra actual
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                horizontalAlignment = Alignment.Start,
-                verticalArrangement = Arrangement.Center
+            // Sección B: Contenedor de Metadata con alineación explícita para el texto
+            Surface(
+                modifier = Modifier.fillMaxWidth(0.95f),
+                color = PaletteOchre,
+                shape = MaterialTheme.shapes.medium,
+                shadowElevation = 4.dp
             ) {
-                Text(
-                    text = currentArtwork.title,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Normal
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = buildAnnotatedString {
-                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append(currentArtwork.artist)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = currentArtwork.title,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PaletteNearBlack,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(currentArtwork.artist)
+                            }
+                            append(" (${currentArtwork.year})")
+                        },
+                        fontSize = 14.sp,
+                        color = PaletteOffWhite,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Sección C: Botones de navegación distribuidos proporcionalmente
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(0.95f)
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            if (currentIndex > 0) {
+                                currentIndex--
+                            } else {
+                                currentIndex = artworkList.size - 1
+                            }
                         }
-                        append(" (${currentArtwork.year})")
                     },
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PaletteRust,
+                        contentColor = PaletteOffWhite
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Text("Previous")
+                }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Sección C: Fila (Row) con los botones Previous y Next
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = {
-                    coroutineScope.launch {
-                        if (currentIndex > 0) {
-                            currentIndex--
-                        } else {
-                            currentIndex = artworkList.size - 1
+                Button(
+                    onClick = {
+                        coroutineScope.launch {
+                            if (currentIndex < artworkList.size - 1) {
+                                currentIndex++
+                            } else {
+                                currentIndex = 0
+                            }
                         }
-                    }
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp)
-            ) {
-                Text("Previous")
-            }
-
-            Button(
-                onClick = {
-                    coroutineScope.launch {
-                        if (currentIndex < artworkList.size - 1) {
-                            currentIndex++
-                        } else {
-                            currentIndex = 0
-                        }
-                    }
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 8.dp)
-            ) {
-                Text("Next")
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PalettePrimary,
+                        contentColor = PaletteOffWhite
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp)
+                ) {
+                    Text("Next")
+                }
             }
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, device = "spec:width=1280dp,height=800dp,dpi=240")
+@Preview(showBackground = true, device = "spec:width=411dp,height=891dp")
 @Composable
 fun ArtSpacePreview() {
     AppArtSpaceTheme {
